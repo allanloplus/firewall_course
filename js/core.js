@@ -1,7 +1,7 @@
 /* 共用工具：進度儲存、語音、對話列 */
 (function () {
   "use strict";
-  var KEY = "fwcourse.v1", S = { lesson: {}, step: {}, stars: {}, best: {}, free: false, rate: 1, mute: false, checks: {}, exam: null, me: {} };
+  var KEY = "fwcourse.v1", S = { lesson: {}, step: {}, stars: {}, best: {}, free: false, rate: 1, mute: false, checks: {}, drill: {}, exam: null, me: {} };
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
   function $(s, r) { return (r || document).querySelector(s); }
