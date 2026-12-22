@@ -5,7 +5,7 @@
   function draw(d) {
     var W = 1684, H = 1191, F = "'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif", c = document.createElement("canvas"); c.width = W; c.height = H; var x = c.getContext("2d");
     var fonts = document.fonts && document.fonts.load ? Promise.all(["900 60px 'Noto Sans TC'", "700 30px 'Noto Sans TC'", "400 30px 'Noto Sans TC'"].map(function (f) { return document.fonts.load(f, "防火牆實戰互動課通過證明書茲證明單位職稱成績日期編號講師顧問" + d.name + d.co + d.dept + d.job); })).catch(function () { }) : Promise.resolve();
-    return Promise.all([load(CERT_IMG["allan-full"]), load(CERT_IMG["arale-thumb"]), window.FW_SIGNATURE ? load(window.FW_SIGNATURE) : null, fonts]).then(function (r) {
+    return Promise.all([load(CERT_IMG["allan-full"]), load(CERT_IMG["arale-thumb"]), load(CERT_IMG.signature), fonts]).then(function (r) {
       x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
       /* 左側磚牆 */
       for (var row = 0; row < 25; row++) for (var k = -1; k < 5; k++) { x.fillStyle = ["#d63a1e", "#c23318", "#e04a2c", "#cf3a20"][(row * 3 + k + 4) % 4]; var bx = k * 104 + (row % 2 ? 52 : 0), bw = Math.min(100, 384 - bx); if (bw > 0) x.fillRect(bx, row * 48, bw, 44); }
@@ -21,7 +21,7 @@
       t("課程涵蓋：防火牆觀念、實體設備、網路架構、規則與防護功能、政策管理、日常維運、", L, 652, "400 25px", "#39414b"); t("ISO/IEC 27001:2022 相關控制措施、稽核實務", L, 690, "400 25px", "#39414b");
       [["測驗成績", d.score + " 分"], ["通過日期", d.date], ["證明編號", d.no]].forEach(function (a, i) { t(a[0], L + [0, 270, 590][i], 790, "500 24px", "#5a6370"); t(a[1], L + [0, 270, 590][i], 836, "900 38px"); });
       x.fillStyle = "#c4ccd4"; x.fillRect(L, 878, 1110, 2);
-      if (r[2]) { var sh = 100; x.drawImage(r[2], L, 905, sh * r[2].width / r[2].height, sh); } else { x.save(); x.font = "italic 700 62px Georgia,serif"; x.fillStyle = "#1c2a4a"; x.fillText("Allan Lo", L, 980); x.restore(); }
+      if (r[2]) { var sh = 122; x.drawImage(r[2], L + 20, 888, sh * r[2].width / r[2].height, sh); } else { x.save(); x.font = "italic 700 62px Georgia,serif"; x.fillStyle = "#1c2a4a"; x.fillText("Allan Lo", L, 980); x.restore(); }
       x.fillStyle = "#14171c"; x.fillRect(L, 1010, 330, 2); t("講師　Allan Lo 顧問", L, 1050, "700 28px"); t("www.123hi.org", L, 1086, "400 22px", "#5a6370");
       if (r[1]) x.drawImage(r[1], 1330, 850, 278, 292); 
       t("本證明為課程完成證明，非 ISO/IEC 27001 驗證證書或稽核員資格證明。", L, 1140, "400 20px", "#5a6370");

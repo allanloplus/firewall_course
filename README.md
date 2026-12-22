@@ -63,13 +63,7 @@ pip install edge-tts && python3 tools/gen_voice.py
 
 ## 證明書簽名
 
-預設以文字排出講師姓名。要用簽名圖檔，在 `index.html` 載入 `js/cert.js` 之前加入：
-
-```html
-<script>window.FW_SIGNATURE = "assets/signature.png";</script>
-```
-
-`FW_SIGNATURE` 若使用檔案路徑，請以網站方式開啟；要支援直接開啟檔案，請改填 `data:image/png;base64,...`。
+證明書使用 `assets/signature.png`（透明背景），內嵌在 `js/cert-img.js`，直接開啟檔案也能輸出。更換簽名時，把新圖轉成 `data:image/png;base64,...`，取代該檔的 `signature` 欄位；刪除該欄位則改用文字排版。
 
 ## 素材授權
 
