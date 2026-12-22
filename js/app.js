@@ -1,0 +1,119 @@
+/* 路由、首頁、政策與規則、控制項百科、課後測驗 */
+(function () {
+  "use strict";
+  var $ = FW.$, $$ = FW.$$, S = FW.S, esc = FW.esc, M = $("#main"), dl = null;
+  if (window.claude && claude.use) claude.use("downloads").then(function (d) { dl = d; }).catch(function () { });
+  var framed = false; try { framed = self !== top; } catch (e) { framed = true; }
+  function unlocked(n) { return S.free || n === 1 || (S.stars[n - 1] || 0) > 0; }
+  function cleared() { return FW_LESSONS.filter(function (l) { return S.stars[l.id]; }).length; }
+  function toBlob(u) { var b = atob(u.split(",")[1]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new Blob([a], { type: "image/png" }); }
+  function save(name, url) {
+    var b = toBlob(url);
+    if (dl) return dl.save({ filename: name, data: b }).then(function () { return true; }, function () { return false; });
+    if (framed) return Promise.resolve(false);
+    var a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 9000); return Promise.resolve(true);
+  }
+  function copy(btn, text) {
+    var o = btn.dataset.o || (btn.dataset.o = btn.textContent); function done(m) { btn.textContent = m; setTimeout(function () { btn.textContent = o; }, 2200); }
+    if (!navigator.clipboard) return done("無法複製，請手動選取"); navigator.clipboard.writeText(text).then(function () { done("已複製"); }, function () { done("無法複製，請手動選取"); });
+  }
+
+  function home() {
+    var c = cleared(), nx = FW_LESSONS.filter(function (l) { return !S.stars[l.id]; })[0], tot = FW_LESSONS.reduce(function (a, l) { return a + (S.stars[l.id] || 0); }, 0);
+    M.innerHTML = '<section class="hero"><div class="v3" id="hv"></div><div class="htxt"><h1>守住門口，<br>也通過稽核</h1><p>跟著 Allan 講師和阿拉蕾，走進 3D 機房，親手接線、訂規則、管政策，最後面對大魔王稽核員。</p><div class="row"><a class="btn red big" href="#' + (nx ? "ch" + nx.id : "exam") + '">' + (c ? nx ? "繼續第 " + nx.id + " 關" : "參加課後測驗" : "開始第 1 關") + '</a></div></div><img class="hc a" alt="Allan 講師" src="assets/char/allan-full.webp"><img class="hc r" alt="阿拉蕾助教" src="assets/char/arale-full.webp"></section>' +
+      '<section class="map"><div class="wrap"><div class="mh"><h2>課程地圖：把每一個埠都接上線</h2><p>已過關 ' + c + " / 8，累積 " + tot + ' / 24 顆星</p></div><div class="unit"><div class="ear"></div><div class="face">' +
+      FW_LESSONS.map(function (l) { var u = unlocked(l.id), s = S.stars[l.id] || 0; return '<a class="jack ' + (s ? "done" : u ? "now" : "lock") + '" href="#ch' + l.id + '"' + (u ? "" : ' aria-disabled="true"') + '><span class="lab">' + l.port + '</span><span class="rj"><i></i></span><b>' + l.id + ". " + l.title + "</b><small>" + (u ? l.sub : "完成上一關後解鎖") + "</small>" + FW.stars(s) + "</a>"; }).join("") +
+      '</div><div class="ear"></div></div><label class="free"><input type="checkbox" id="free"' + (S.free ? " checked" : "") + '> 自由選章（講師授課或複習時使用，解鎖全部關卡與測驗）</label></div></section>' +
+      '<section class="meet"><div class="wrap"><h2>在稽核現場遇到的人</h2><div class="cast"><figure><img alt="" src="assets/char/devil.webp"><figcaption><b>大魔王</b>稽核員。不聽故事，只看證據。</figcaption></figure><figure><img alt="" src="assets/char/auditee-f.webp"><figcaption><b>阿花</b>受稽人員。資料很多，常常找不到那一張。</figcaption></figure><figure><img alt="" src="assets/char/auditee-m.webp"><figcaption><b>阿發</b>受稽人員。機房最熟，文件最怕。</figcaption></figure></div></div></section>' +
+      (FW_PHOTOS.length ? '<section class="photos"><div class="wrap"><h2>真實設備長這樣</h2><div class="ph">' + FW_PHOTOS.map(function (p) { return '<figure><img loading="lazy" alt="' + esc(p.h) + '" src="assets/photos/' + p.f + '"><figcaption><b>' + p.h + "</b><p>" + p.t + '</p><small>照片：<a href="' + p.url + '">' + esc(p.by) + "</a>，" + p.lic + "，經縮圖</small></figcaption></figure>"; }).join("") + "</div></div></section>" : "");
+    G3.mount($("#hv"), "gate"); G3.cue("hero"); var cur = G3.current(); if (cur) cur.controls.enableZoom = false;
+    $("#free").onchange = function () { S.free = this.checked; FW.save(); var y = scrollY; home(); scrollTo(0, y); };
+    $$(".jack").forEach(function (a) { a.onclick = function (e) { if (a.getAttribute("aria-disabled")) e.preventDefault(); }; });
+  }
+
+  function policy() {
+    var P = FW_POLICY, cur = "zero";
+    M.innerHTML = '<section class="page wrap"><h1>政策與規則</h1><p class="lead">把問題規則找出來、安全地處理掉，再用一份可以查核的政策，讓它們不再長回來。</p><div class="tabs" role="tablist"><button role="tab" data-t="0" aria-selected="true">問題規則圖鑑</button><button role="tab" data-t="1" aria-selected="false">政策範本</button><button role="tab" data-t="2" aria-selected="false">稽核會怎麼問</button></div><div class="tab" id="t0"></div><div class="tab" id="t1" hidden></div><div class="tab" id="t2" hidden></div></section>';
+    $$(".tabs button").forEach(function (b) { b.onclick = function () { $$(".tabs button").forEach(function (x) { x.setAttribute("aria-selected", x === b); $("#t" + x.dataset.t).hidden = x !== b; }); }; });
+    $("#t0").innerHTML = '<div class="pills">' + P.types.map(function (t) { return '<button data-id="' + t.id + '">' + t.n + "<b>" + P.rows.filter(function (r) { return r[9].indexOf(t.id) >= 0; }).length + '</b></button>'; }).join("") + '</div><div class="atlas"><div class="scroll"><table class="rt demo"><thead><tr>' + P.head.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + P.rows.map(function (r) { return '<tr data-f="' + r[9].join(" ") + '">' + r.slice(0, 9).map(function (c, k) { return "<td>" + (k === 4 ? '<b class="' + (c === "允許" ? "al" : "de") + '">' + c + "</b>" : c) + "</td>"; }).join("") + "</tr>"; }).join("") + '</tbody></table></div><article id="det" aria-live="polite"></article></div><p class="note">虛構資料，以 2026/12/22 為審查日。同一條規則可能同時有好幾個問題。</p>';
+    function sel(id) {
+      cur = id; var t = P.types.filter(function (x) { return x.id === id; })[0]; $$(".pills button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.id === id); });
+      $$(".demo tbody tr").forEach(function (r) { r.className = r.dataset.f.split(" ").indexOf(id) >= 0 ? "bad" : "dim"; });
+      $("#det").innerHTML = "<h2>" + t.n + '</h2><p class="lead">' + t.why + "</p><div class=\"dg\"><div><h3>怎麼找</h3><p>" + t.find + "</p><h3>怎麼判斷</h3><p>" + t.judge + "</p></div><div><h3>怎麼安全處理</h3><ol>" + t.fix.map(function (f) { return "<li>" + f + "</li>"; }).join("") + '</ol></div><div class="aud"><img alt="" src="assets/char/devil.webp"><h3>稽核員會問</h3><p>「' + t.ask + "」</p><h3>請準備</h3><p>" + t.ev + "</p></div></div>";
+    }
+    $(".pills").onclick = function (e) { var b = e.target.closest("button"); if (b) sel(b.dataset.id); }; sel(cur);
+    $("#t1").innerHTML = '<div class="mh"><div><h2>防火牆管理政策（範本）</h2><p>【】內的數字請依貴公司風險評鑑、法規與合約調整。寫得到，也要做得到。</p></div><button class="btn red" id="cp">複製全文</button></div><div class="tpl">' + P.tpl.map(function (s) { return "<section><h3>" + s[0] + "</h3><p>" + esc(s[1]).replace(/\n/g, "<br>") + "</p></section>"; }).join("") + "</div>";
+    $("#cp").onclick = function () { copy(this, "防火牆管理政策（範本）\n文件編號：\u3000版本：\u3000核准人：\u3000生效日期：\n\n" + P.tpl.map(function (s) { return s[0] + "\n" + s[1]; }).join("\n\n")); };
+    $("#t2").innerHTML = '<div class="scroll"><table class="stack"><thead><tr><th>主題</th><th>稽核員會問</th><th>要準備的證據</th><th>常見缺失</th></tr></thead><tbody>' + P.qa.map(function (q) { return '<tr><td data-l="主題"><b>' + q[0] + '</b></td><td data-l="會問">' + q[1] + '</td><td data-l="證據">' + q[2] + '</td><td data-l="缺失">' + q[3] + "</td></tr>"; }).join("") + "</tbody></table></div>";
+  }
+
+  function controls() {
+    var g = "全部", gs = ["全部"]; FW_CONTROLS.forEach(function (c) { if (gs.indexOf(c[2]) < 0) gs.push(c[2]); });
+    var all = FW_CONTROLS.reduce(function (a, c) { return a + c[5].length; }, 0);
+    M.innerHTML = '<section class="page wrap"><h1>控制項百科</h1><p class="lead">' + FW_CONTROLS.length + " 組和防火牆有關的要求。勾選已備妥的證據，就是你的稽核準備清單。</p><div class=\"prog\"><span id=\"pc\"></span><i><u id=\"pb\"></u></i><button class=\"btn ghost\" id=\"cpc\">複製未備妥清單</button></div><div class=\"pills\">" + gs.map(function (x) { return '<button data-g="' + x + '">' + x + "</button>"; }).join("") + '</div><div class="ctls" id="cl"></div></section>';
+    function key(c, k) { return c[0] + "#" + k; }
+    function prog() { var n = 0; FW_CONTROLS.forEach(function (c) { c[5].forEach(function (_, k) { if (S.checks[key(c, k)]) n++; }); }); $("#pc").textContent = "證據備妥 " + n + " / " + all; $("#pb").style.width = n / all * 100 + "%"; }
+    function draw() {
+      $$(".pills button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.g === g); });
+      $("#cl").innerHTML = FW_CONTROLS.filter(function (c) { return g === "全部" || c[2] === g; }).map(function (c) { return '<details><summary><b>' + c[0] + "</b><span>" + c[1] + "<small>" + c[3] + '</small></span></summary><div class="dg"><div><h3>防火牆要做什麼</h3><ul>' + c[4].map(function (x) { return "<li>" + x + "</li>"; }).join("") + '</ul></div><div><h3>要準備的證據</h3>' + c[5].map(function (x, k) { return '<label><input type="checkbox" data-k="' + key(c, k) + '"' + (S.checks[key(c, k)] ? " checked" : "") + "> " + x + "</label>"; }).join("") + "</div><div class=\"aud\"><img alt=\"\" src=\"assets/char/devil.webp\"><h3>稽核員會問</h3><p>「" + c[6] + "」</p><h3>常見缺失</h3><p>" + c[7] + "</p></div></div></details>"; }).join("");
+    }
+    $(".pills").onclick = function (e) { var b = e.target.closest("button"); if (b) { g = b.dataset.g; draw(); } };
+    $("#cl").onchange = function (e) { if (e.target.dataset.k) { S.checks[e.target.dataset.k] = e.target.checked; FW.save(); prog(); } };
+    $("#cpc").onclick = function () { copy(this, "防火牆稽核準備：未備妥證據\n" + FW_CONTROLS.map(function (c) { var m = c[5].filter(function (_, k) { return !S.checks[key(c, k)]; }); return m.length ? c[0] + " " + c[1] + "\n" + m.map(function (x) { return "□ " + x; }).join("\n") : ""; }).filter(Boolean).join("\n")); };
+    draw(); prog();
+  }
+
+  /* ── 課後測驗 ── */
+  function exam() {
+    var c = cleared(), ok = S.free || c >= 8;
+    M.innerHTML = '<section class="page wrap exam"><div id="gsay" class="say"></div><div id="ex"></div></section>';
+    if (S.exam && S.exam.pass) return result(S.exam, true);
+    $("#ex").innerHTML = '<div class="how"><h1>課後測驗</h1><p>從 ' + FW_QUIZ.bank.length + " 題中隨機抽 " + FW_QUIZ.pick + " 題，每題 10 分，" + FW_QUIZ.pass + " 分通過。通過後可以領取通過證明書。</p>" + (ok ? '<button class="btn red big" id="st">開始測驗</button>' : "<p><b>還需要通過 " + (8 - c) + ' 關才能參加測驗。</b></p><a class="btn red" href="#home">回到課程地圖</a>') + "</div>";
+    if (ok) $("#st").onclick = start;
+  }
+  function start() {
+    /* 每章至少一題，其餘隨機 */
+    var by = {}, bank = FW.shuffle(FW_QUIZ.bank); bank.forEach(function (q) { (by[q.ch] = by[q.ch] || []).push(q); });
+    var qs = Object.keys(by).map(function (k) { return by[k][0]; }); bank.forEach(function (q) { if (qs.length < FW_QUIZ.pick && qs.indexOf(q) < 0) qs.push(q); });
+    qs = FW.shuffle(qs).map(function (q) { return { q: q, o: FW.shuffle(q.o.map(function (_, k) { return k; })), v: null }; }); var i = 0; draw();
+    function draw() {
+      var x = qs[i]; $("#ex").innerHTML = '<div class="case"><div class="meta"><span>第 ' + (i + 1) + " / " + qs.length + ' 題</span></div><div class="bar"><i style="width:' + (i + 1) / qs.length * 100 + '%"></i></div><h2>' + x.q.q + '</h2><div class="opts">' + x.o.map(function (k) { return '<button data-k="' + k + '" aria-pressed="' + (x.v === k) + '">' + x.q.o[k] + "</button>"; }).join("") + '</div><div class="row"><button class="btn ghost" id="pv"' + (i ? "" : " disabled") + '>上一題</button><button class="btn red" id="nx"' + (x.v === null ? " disabled" : "") + ">" + (i === qs.length - 1 ? "交卷" : "下一題") + "</button></div></div>";
+      $$(".opts button").forEach(function (b) { b.onclick = function () { x.v = +b.dataset.k; $$(".opts button").forEach(function (y) { y.setAttribute("aria-pressed", y === b); }); $("#nx").disabled = false; FW.beep("tick"); }; });
+      $("#pv").onclick = function () { i--; draw(); }; $("#nx").onclick = function () { if (++i < qs.length) draw(); else grade(); };
+    }
+    function grade() {
+      var n = qs.filter(function (x) { return x.v === x.q.a; }).length, sc = Math.round(n / qs.length * 100), d = new Date();
+      var r = { score: sc, pass: sc >= FW_QUIZ.pass, date: d.getFullYear() + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + ("0" + d.getDate()).slice(-2), no: Cert.no(), a: qs.map(function (x) { return [FW_QUIZ.bank.indexOf(x.q), x.v]; }) };
+      if (r.pass) { S.exam = r; FW.save(); } result(r);
+    }
+  }
+  function result(r, quiet) {
+    var bad = r.a.map(function (x) { return [FW_QUIZ.bank[x[0]], x[1]]; }).filter(function (x) { return x[0] && x[0].a !== x[1]; });
+    if (!quiet) { FW.beep(r.pass ? "win" : "no"); FW.bubble($("#gsay"), r.pass ? FW_GAMES.fb.pass : FW_GAMES.fb.flunk); }
+    if (!r.pass) {
+      var ch = []; bad.forEach(function (x) { if (ch.indexOf(x[0].ch) < 0) ch.push(x[0].ch); }); ch.sort();
+      $("#ex").innerHTML = '<div class="result"><h2>' + r.score + " 分</h2><p>80 分通過。建議複習下列章節後再挑戰，題目會重新抽選。</p><div class=\"row\">" + ch.map(function (n) { return '<a class="btn ghost" href="#ch' + n + '">第 ' + n + " 關　" + FW_LESSONS[n - 1].title + "</a>"; }).join("") + '</div><div class="row"><button class="btn red" id="re">重新測驗</button></div></div>'; $("#re").onclick = start; return;
+    }
+    var me = S.me || {};
+    $("#ex").innerHTML = '<div class="result win"><h2>' + r.score + ' 分，通過！</h2><form id="cf"><label>姓名（必填）<input id="cn" required maxlength="30" autocomplete="name"></label><label>公司名稱（必填）<input id="cc" required maxlength="40" autocomplete="organization"></label><label>單位<input id="cd" maxlength="30"></label><label>職稱<input id="cj" maxlength="30" autocomplete="organization-title"></label><button class="btn red">產生通過證明書</button></form><p class="note">資料只留在這個瀏覽器，用來印在證明書上，不會上傳。</p></div><div id="co"></div>' +
+      '<div class="rev"><h3>題目與解答</h3><ol class="ans">' + r.a.map(function (x) { var q = FW_QUIZ.bank[x[0]]; if (!q) return ""; var g = q.a === x[1]; return '<li class="' + (g ? "good" : "wrong") + '"><b>' + q.q + "</b><p>正解：" + q.o[q.a] + (g ? "" : "<br>你的答案：" + q.o[x[1]]) + "</p><small>" + q.x + "</small></li>"; }).join("") + '</ol><button class="btn ghost" id="re">重新測驗</button></div>';
+    [["cn", "name"], ["cc", "co"], ["cd", "dept"], ["cj", "job"]].forEach(function (f) { $("#" + f[0]).value = me[f[1]] || ""; });
+    $("#re").onclick = function () { S.exam = null; FW.save(); start(); };
+    $("#cf").onsubmit = function (e) {
+      e.preventDefault(); S.me = { name: $("#cn").value.trim(), co: $("#cc").value.trim(), dept: $("#cd").value.trim(), job: $("#cj").value.trim() }; if (!S.me.name || !S.me.co) return; FW.save(); $("#co").innerHTML = "<p>證明書產生中…</p>";
+      Cert.draw(Object.assign({ score: r.score, date: r.date, no: r.no }, S.me)).then(function (u) {
+        $("#co").innerHTML = '<figure class="cert"><img alt="通過證明書：' + esc(S.me.name) + '" src="' + u + '"></figure><div class="row"><button class="btn red" id="ds">下載證明書（PNG）</button>' + (framed ? "" : '<button class="btn ghost" id="pr">列印或另存 PDF</button>') + '</div><p class="note" id="dn"></p>';
+        $("#ds").onclick = function () { save("防火牆課程通過證明書_" + S.me.name + ".png", u).then(function (k) { $("#dn").textContent = k ? "" : "這個環境不能直接下載，請在證明書圖片上按右鍵（手機長按）另存圖片。"; }); };
+        if ($("#pr")) $("#pr").onclick = function () { document.body.classList.add("pc"); print(); document.body.classList.remove("pc"); }; $("#co").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    };
+  }
+
+  function route() {
+    var h = location.hash.slice(1) || "home", m; if (h === "main") return; FW.stop(); Games.close(); G3.unmount(); document.onkeydown = null; scrollTo(0, 0);
+    if ((m = /^(ch|game)([1-8])$/.exec(h))) { var n = +m[2]; if (!unlocked(n)) { location.hash = "home"; return; } M.className = m[1]; m[1] === "ch" ? Lesson.open(n, M) : Games.open(n, M); }
+    else { M.className = h; ({ policy: policy, controls: controls, exam: exam }[h] || home)(); }
+    $$(".top nav a").forEach(function (a) { a.toggleAttribute("aria-current", a.hash === "#" + h); });
+  }
+  addEventListener("hashchange", route); route();
+})();
