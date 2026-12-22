@@ -63,7 +63,7 @@ pip install edge-tts && python3 tools/gen_voice.py
 
 ## 證明書簽名
 
-證明書使用 `assets/signature.png`（透明背景），內嵌在 `js/cert-img.js`，直接開啟檔案也能輸出。更換簽名時，把新圖轉成 `data:image/png;base64,...`，取代該檔的 `signature` 欄位；刪除該欄位則改用文字排版。
+使用 Allan 的人物頭像加文字簽名，不放手寫簽名圖檔，避免簽名被下載冒用。頭像內嵌在 `js/cert-img.js`，版面在 `js/cert.js`。
 
 ## 素材授權
 
