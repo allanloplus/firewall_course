@@ -6,10 +6,12 @@
   var framed = false; try { framed = self !== top; } catch (e) { framed = true; }
   function unlocked(n) { return S.free || n === 1 || (S.stars[n - 1] || 0) > 0; }
   function cleared() { return FW_LESSONS.filter(function (l) { return S.stars[l.id]; }).length; }
+  function toBlob(u) { var b = atob(u.split(",")[1]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new Blob([a], { type: "image/png" }); }
   function save(name, url) {
-    if (dl) return fetch(url).then(function (r) { return r.blob(); }).then(function (b) { return dl.save({ filename: name, data: b }); }).then(function () { return true; }, function () { return false; });
+    var b = toBlob(url);
+    if (dl) return dl.save({ filename: name, data: b }).then(function () { return true; }, function () { return false; });
     if (framed) return Promise.resolve(false);
-    return fetch(url).then(function (r) { return r.blob(); }).catch(function () { return null; }).then(function (b) { var a = document.createElement("a"), u = b ? URL.createObjectURL(b) : url; a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); if (b) setTimeout(function () { URL.revokeObjectURL(u); }, 9000); return true; });
+    var a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 9000); return Promise.resolve(true);
   }
   function copy(btn, text) {
     var o = btn.dataset.o || (btn.dataset.o = btn.textContent); function done(m) { btn.textContent = m; setTimeout(function () { btn.textContent = o; }, 2200); }
