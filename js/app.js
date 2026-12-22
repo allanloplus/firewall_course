@@ -18,12 +18,15 @@
     if (!navigator.clipboard) return done("無法複製，請手動選取"); navigator.clipboard.writeText(text).then(function () { done("已複製"); }, function () { done("無法複製，請手動選取"); });
   }
 
+  FW.copy = copy;
+
   function home() {
     var c = cleared(), nx = FW_LESSONS.filter(function (l) { return !S.stars[l.id]; })[0], tot = FW_LESSONS.reduce(function (a, l) { return a + (S.stars[l.id] || 0); }, 0);
     M.innerHTML = '<section class="hero"><div class="v3" id="hv"></div><div class="htxt"><h1>守住門口，<br>也通過稽核</h1><p>跟著 Allan 講師和阿拉蕾，走進 3D 機房，親手接線、訂規則、管政策，最後面對大魔王稽核員。</p><div class="row"><a class="btn red big" href="#' + (nx ? "ch" + nx.id : "exam") + '">' + (c ? nx ? "繼續第 " + nx.id + " 關" : "參加課後測驗" : "開始第 1 關") + '</a></div></div><img class="hc a" alt="Allan 講師" src="assets/char/allan-full.webp"><img class="hc r" alt="阿拉蕾助教" src="assets/char/arale-full.webp"></section>' +
       '<section class="map"><div class="wrap"><div class="mh"><h2>課程地圖：把每一個埠都接上線</h2><p>已過關 ' + c + " / 8，累積 " + tot + ' / 24 顆星</p></div><div class="unit"><div class="ear"></div><div class="face">' +
       FW_LESSONS.map(function (l) { var u = unlocked(l.id), s = S.stars[l.id] || 0; return '<a class="jack ' + (s ? "done" : u ? "now" : "lock") + '" href="#ch' + l.id + '"' + (u ? "" : ' aria-disabled="true"') + '><span class="lab">' + l.port + '</span><span class="rj"><i></i></span><b>' + l.id + ". " + l.title + "</b><small>" + (u ? l.sub : "完成上一關後解鎖") + "</small>" + FW.stars(s) + "</a>"; }).join("") +
       '</div><div class="ear"></div></div><label class="free"><input type="checkbox" id="free"' + (S.free ? " checked" : "") + '> 自由選章（講師授課或複習時使用，解鎖全部關卡與測驗）</label></div></section>' +
+      '<section class="dband"><div class="wrap"><div class="mh"><div><h2>情境演練：遇到狀況，你怎麼決定</h2><p>三個管理實務的突發狀況，一場完整的防火牆稽核。</p></div><a class="btn red" href="#drill">進入情境演練</a></div><ul>' + FW_DRILLS.map(function (d) { return '<li><a href="#drill' + d.id + '"><small>' + d.type + "</small>" + d.t + (S.drill[d.id] != null ? "<em>最佳 " + S.drill[d.id] + " 分</em>" : "") + "</a></li>"; }).join("") + '</ul></div></section>' +
       '<section class="meet"><div class="wrap"><h2>在稽核現場遇到的人</h2><div class="cast"><figure><img alt="" src="assets/char/devil.webp"><figcaption><b>大魔王</b>稽核員。不聽故事，只看證據。</figcaption></figure><figure><img alt="" src="assets/char/auditee-f.webp"><figcaption><b>阿花</b>受稽人員。資料很多，常常找不到那一張。</figcaption></figure><figure><img alt="" src="assets/char/auditee-m.webp"><figcaption><b>阿發</b>受稽人員。機房最熟，文件最怕。</figcaption></figure></div></div></section>' +
       (FW_PHOTOS.length ? '<section class="photos"><div class="wrap"><h2>真實設備長這樣</h2><div class="ph">' + FW_PHOTOS.map(function (p) { return '<figure><img loading="lazy" alt="' + esc(p.h) + '" src="assets/photos/' + p.f + '"><figcaption><b>' + p.h + "</b><p>" + p.t + '</p><small>照片：<a href="' + p.url + '">' + esc(p.by) + "</a>，" + p.lic + "，經縮圖</small></figcaption></figure>"; }).join("") + "</div></div></section>" : "");
     G3.mount($("#hv"), "gate"); G3.cue("hero"); var cur = G3.current(); if (cur) cur.controls.enableZoom = false;
@@ -110,10 +113,12 @@
   }
 
   function route() {
-    var h = location.hash.slice(1) || "home", m; if (h === "main") return; FW.stop(); Games.close(); G3.unmount(); document.onkeydown = null; scrollTo(0, 0);
+    var h = location.hash.slice(1) || "home", m; if (h === "main") return; FW.stop(); Games.close(); Drills.close(); G3.unmount(); document.onkeydown = null; scrollTo(0, 0);
     if ((m = /^(ch|game)([1-8])$/.exec(h))) { var n = +m[2]; if (!unlocked(n)) { location.hash = "home"; return; } M.className = m[1]; m[1] === "ch" ? Lesson.open(n, M) : Games.open(n, M); }
+    else if ((m = /^drill([1-4])$/.exec(h))) { M.className = "game"; Drills.open(+m[1], M); }
+    else if (h === "drill") { M.className = h; Drills.list(M); }
     else { M.className = h; ({ policy: policy, controls: controls, exam: exam }[h] || home)(); }
-    $$(".top nav a").forEach(function (a) { a.toggleAttribute("aria-current", a.hash === "#" + h); });
+    $$(".top nav a").forEach(function (a) { a.toggleAttribute("aria-current", a.hash === "#" + h || a.hash === "#drill" && /^drill/.test(h)); });
   }
   addEventListener("hashchange", route); route();
 })();
