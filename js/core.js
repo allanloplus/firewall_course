@@ -60,5 +60,11 @@
     el.className = "say w" + l.w; say(l, done);
   }
   function starStr(n) { return '<span class="stars" role="img" aria-label="' + n + ' 顆星，滿分三顆">' + [0, 1, 2].map(function (i) { return '<svg viewBox="0 0 24 24" class="' + (i < n ? "on" : "") + '"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.5 7L12 17.6 5.700 21.200l1.500-7L2 9.400l7-.8z"/></svg>'; }).join("") + "</span>"; }
-  window.FW = { S: S, save: save, $: $, $$: $$, esc: esc, shuffle: shuffle, pick: pick, WHO: WHO, say: say, stop: stop, audio: au, beep: beep, bubble: bubble, stars: starStr };
+  /* 只捲動本頁，不牽動嵌入本課程的外層網頁；start 為 true 時對齊頂端 */
+  function into(el, start) {
+    var r = el.getBoundingClientRect(), bar = $(".top"), top = bar && getComputedStyle(bar).position === "sticky" ? bar.offsetHeight + 8 : 8, d = 0;
+    if (start || r.top < top || r.height > innerHeight - top) d = r.top - top; else if (r.bottom > innerHeight - 8) d = r.bottom - innerHeight + 8;
+    if (d) scrollBy({ top: d, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+  window.FW = { into: into, S: S, save: save, $: $, $$: $$, esc: esc, shuffle: shuffle, pick: pick, WHO: WHO, say: say, stop: stop, audio: au, beep: beep, bubble: bubble, stars: starStr };
 })();

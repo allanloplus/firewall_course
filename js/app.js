@@ -4,18 +4,68 @@
   var $ = FW.$, $$ = FW.$$, S = FW.S, esc = FW.esc, M = $("#main"), dl = null;
   if (window.claude && claude.use) claude.use("downloads").then(function (d) { dl = d; }).catch(function () { });
   var framed = false; try { framed = self !== top; } catch (e) { framed = true; }
+  /* 嵌入其他網站（例如 Google Sites）：對話框、剪貼簿 API 會被擋，下載與新分頁可用 */
+  var embed = framed && !window.claude;
+  if (embed) {
+    document.documentElement.classList.add("embed");
+    var nt = document.createElement("a"); nt.className = "nt"; nt.target = "_blank"; nt.rel = "noopener"; nt.textContent = "新分頁開啟"; nt.title = "用完整畫面上課。學習進度和嵌入頁分開儲存。";
+    nt.href = location.href; nt.onclick = function () { nt.href = location.href; FW.stop(); }; $(".top").insertBefore(nt, $(".top nav"));
+  }
   function unlocked(n) { return S.free || n === 1 || (S.stars[n - 1] || 0) > 0; }
   function cleared() { return FW_LESSONS.filter(function (l) { return S.stars[l.id]; }).length; }
   function toBlob(u) { var b = atob(u.split(",")[1]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new Blob([a], { type: "image/png" }); }
   function save(name, url) {
     var b = toBlob(url);
     if (dl) return dl.save({ filename: name, data: b }).then(function () { return true; }, function () { return false; });
-    if (framed) return Promise.resolve(false);
+    if (framed && !embed) return Promise.resolve(false);
     var a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 9000); return Promise.resolve(true);
+  }
+  /* 稽核發現問題集 */
+  function findings() {
+    var F = FW_FINDINGS, r = "全部", g = "全部", q = "", R = { MC: "主要不符合", NC: "次要不符合", OBS: "觀察事項" }, K = { MC: "M", NC: "N", OBS: "O" }, gs = ["全部"];
+    F.forEach(function (f) { if (gs.indexOf(f.g) < 0) gs.push(f.g); });
+    function can(f) { return Object.keys(R).filter(function (x) { return f[K[x]]; }); }
+    function tag(x, on) { return '<i class="tg t' + x + (on ? " on" : "") + '">' + x + "</i>"; }
+    M.innerHTML = '<section class="page wrap"><h1>稽核發現問題集</h1><p class="lead">' + F.length + ' 個防火牆常見的稽核發現。每一項都有可能的判定、分界、管理上的因應，還有可以參考的敘述寫法。</p><section class="duo" id="duo" aria-label="Allan 顧問與阿拉蕾的說明"></section><div class="pills" id="fg">' + gs.map(function (x) { return '<button data-v="' + x + '">' + (x === "全部" ? "全部領域" : x) + '</button>'; }).join("") + '</div><details class="lvd"' + (innerWidth > 800 ? " open" : "") + '><summary><span>MC、NC、OBS 怎麼分，收到之後怎麼做</span></summary><div class="lvl">' +
+      [["MC", "管理系統的能力受到影響，或制度整體沒有運作。例如完全沒做、大範圍失效、重複發生。", "先控制影響，全面清查，由管理階層督導。通常要在期限內完成矯正並經驗證，才能取得或維持證書。"], ["NC", "有明確要求，證據也證明沒有做到，但屬於個別情況，制度仍在運作。", "處理個案，分析原因，提出矯正措施，並確認成效。多個同類的 NC，可能合併升級為 MC。"], ["OBS", "沒有證據顯示違反要求，但看得到具體的潛在風險或改善空間。", "自行評估要不要採用，並留下決定的理由。不採用也不會因此變成不符合。"]].map(function (x) { return "<div>" + tag(x[0], 1) + "<h2>" + R[x[0]] + "</h2><p>" + x[1] + "</p><p><b>怎麼因應：</b>" + x[2] + "</p></div>"; }).join("") +
+      '</div><p class="note">MC、NC、OBS 的名稱、分級條件和回覆期限，依各驗證機構的規定。這裡的判定是常見實務參考，同一個現象會因為要求、證據和影響範圍而有不同結果。相關要求標示「本文」的是條款 4 到 10，其餘是附錄 A 控制項。</p></details>' +
+      '<div class="fb"><input id="fq" type="search" placeholder="搜尋，例如：離職、any、日誌" aria-label="搜尋稽核發現"><button class="btn ghost" id="fc">複製成表格</button></div><div class="pills" id="fr">' + ["全部", "MC", "NC", "OBS"].map(function (x) { return '<button data-v="' + x + '">' + (x === "全部" ? "全部判定" : "可能是 " + x) + "</button>"; }).join("") + '</div><p id="fn" class="note" aria-live="polite"></p><div class="fds" id="fl"></div></section>';
+    function rows() { return F.filter(function (f) { return (r === "全部" || f[K[r]]) && (g === "全部" || f.g === g) && (!q || JSON.stringify(f).toLowerCase().indexOf(q) >= 0); }); }
+    function draw() {
+      $$("#fr button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === r); }); $$("#fg button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === g); });
+      var L = rows(); $("#fn").textContent = "共 " + L.length + " 項。實心標籤是最常見的判定，空心是視情況也可能的判定。";
+      $("#fl").innerHTML = L.map(function (f) { return '<details><summary><b>' + f.n + "</b><span>" + f.t + "<small>" + f.g + "，相關要求 " + f.c + '</small></span><em>' + can(f).map(function (x) { return tag(x, x === f.r); }).join("") + '</em></summary><div class="fd"><p class="see"><img alt="" src="assets/char/arale-explain.webp"><span><b>阿拉蕾說現況：</b>' + f.see + '</span></p><dl class="lim">' + can(f).map(function (x) { return "<dt>" + tag(x, x === f.r) + "</dt><dd>" + f[K[x]] + "</dd>"; }).join("") + '</dl><div class="f3"><div><h3>立即處置</h3><p>' + f.now + "</p></div><div><h3>管理因應與矯正</h3><p>" + f.fix + "</p></div><div><h3>回覆時的證據</h3><p>" + f.ev + '</p></div></div><div class="fw"><img alt="" src="assets/char/allan-' + (f.r === "OBS" ? "think" : "point") + '.webp"><div class="mh"><h3>Allan 顧問的 ' + f.r + " 敘述參考</h3><button class=\"btn ghost\" data-n=\"" + f.n + '">複製敘述</button></div><p>' + f.w + "</p></div></div></details>"; }).join("") || "<p>沒有符合條件的項目，請換一個關鍵字。</p>";
+    }
+    /* 兩位角色對談：選領域時換話題 */
+    var ti = 0, T, face = { A: "smile", R: "happy" };
+    function talk(i, play) {
+      ti = i; var l = T[i], last = i === T.length - 1; face[l.w] = l.m; FW.stop();
+      $("#duo").innerHTML = ["A", "R"].map(function (w) { return '<figure class="' + (l.w === w ? "on" : "") + '" data-w="' + w + '"><img alt="" src="' + FW.WHO[w].img(face[w]) + '"><figcaption>' + (w === "A" ? "Allan 顧問" : "阿拉蕾助教") + "</figcaption></figure>"; }).join("") +
+        '<div class="dq d' + l.w + '" aria-live="polite"><small>' + (g === "全部" ? "開場" : g) + " " + (i + 1) + " / " + T.length + "</small><p>" + l.t + '</p><div class="row"><button class="btn red" data-a="p">' + (play ? "重聽這句" : "聽兩位說明") + "</button>" + '<button class="btn" data-a="n">' + (last ? "從頭再聽" : "下一句") + "</button></div></div>";
+      if (play) FW.say(l, function () { if ($("#duo") && !last) talk(i + 1, 1); });
+    }
+    function topic(play) { T = FW_TALKS[g]; face = { A: "smile", R: "happy" }; talk(0, play); }
+    $("#duo").onclick = function (e) { var b = e.target.closest("button"); if (b) talk(b.dataset.a === "p" ? ti : (ti + 1) % T.length, 1); };
+    $("#fr").onclick = function (e) { var b = e.target.closest("button"); if (b) { r = b.dataset.v; draw(); } };
+    $("#fg").onclick = function (e) { var b = e.target.closest("button"); if (b) { g = b.dataset.v; draw(); topic(1); FW.into($("#duo")); } };
+    $("#fq").oninput = function () { q = this.value.trim().toLowerCase(); draw(); };
+    $("#fl").onclick = function (e) { var b = e.target.closest("button[data-n]"); if (b) copy(b, F.filter(function (f) { return f.n === b.dataset.n; })[0].w); };
+    $("#fc").onclick = function () { copy(this, [["編號", "領域", "稽核發現", "最常見判定", "可能判定", "相關要求", "稽核員看到", "MC 分界", "NC 分界", "OBS 分界", "立即處置", "管理因應與矯正", "回覆證據", "敘述參考"]].concat(rows().map(function (f) { return [f.n, f.g, f.t, f.r, can(f).join("、"), f.c, f.see, f.M || "", f.N || "", f.O || "", f.now, f.fix, f.ev, f.w]; })).map(function (x) { return x.join("\t"); }).join("\n")); };
+    draw(); topic(0);
   }
   function copy(btn, text) {
     var o = btn.dataset.o || (btn.dataset.o = btn.textContent); function done(m) { btn.textContent = m; setTimeout(function () { btn.textContent = o; }, 2200); }
-    if (!navigator.clipboard) return done("無法複製，請手動選取"); navigator.clipboard.writeText(text).then(function () { done("已複製"); }, function () { done("無法複製，請手動選取"); });
+function manual() {
+      var d = document.createElement("div"); d.className = "cpd"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "手動複製"); d.innerHTML = '<div><p>這個環境不能自動複製。文字已選取，請按 Ctrl+C（Mac 按 ⌘C），手機請長按後複製。</p><textarea readonly></textarea><button class="btn red">關閉</button></div>';
+      document.body.appendChild(d); var t = $("textarea", d); t.value = text; t.focus({ preventScroll: true }); t.select();
+      function off() { d.remove(); btn.focus({ preventScroll: true }); } $("button", d).onclick = off; d.onkeydown = function (e) { if (e.key === "Escape") off(); };
+    }
+    function old() {
+      var t = document.createElement("textarea"), ok = false; t.value = text; t.style.cssText = "position:fixed;top:0;left:0;opacity:0"; document.body.appendChild(t); t.focus({ preventScroll: true }); t.select();
+      try { ok = document.execCommand("copy"); } catch (e) { } t.remove(); btn.focus({ preventScroll: true }); ok ? done("已複製") : manual();
+    }
+    if (embed || !navigator.clipboard) return old();
+    navigator.clipboard.writeText(text).then(function () { done("已複製"); }, old);
   }
 
   FW.copy = copy;
@@ -28,7 +78,7 @@
       '</div><div class="ear"></div></div><label class="free"><input type="checkbox" id="free"' + (S.free ? " checked" : "") + '> 自由選章（講師授課或複習時使用，解鎖全部關卡與測驗）</label></div></section>' +
       '<section class="dband"><div class="wrap"><div class="mh"><div><h2>情境演練：遇到狀況，你怎麼決定</h2><p>四個管理實務的突發狀況，兩場防火牆稽核：一次當稽核員，一次當受稽人員。</p></div><a class="btn red" href="#drill">進入情境演練</a></div><ul>' + FW_DRILLS.map(function (d) { return '<li><a href="#drill' + d.id + '"><small>' + d.type + "</small>" + d.t + (S.drill[d.id] != null ? "<em>最佳 " + S.drill[d.id] + " 分</em>" : "") + "</a></li>"; }).join("") + '</ul></div></section>' +
       '<section class="meet"><div class="wrap"><h2>在稽核現場遇到的人</h2><div class="cast"><figure><img alt="" src="assets/char/devil.webp"><figcaption><b>大魔王</b>稽核員。不聽故事，只看證據。</figcaption></figure><figure><img alt="" src="assets/char/auditee-f.webp"><figcaption><b>阿花</b>受稽人員。資料很多，常常找不到那一張。</figcaption></figure><figure><img alt="" src="assets/char/auditee-m.webp"><figcaption><b>阿發</b>受稽人員。機房最熟，文件最怕。</figcaption></figure></div></div></section>' +
-      (FW_PHOTOS.length ? '<section class="photos"><div class="wrap"><h2>真實設備長這樣</h2><div class="ph">' + FW_PHOTOS.map(function (p) { return '<figure><img loading="lazy" alt="' + esc(p.h) + '" src="assets/photos/' + p.f + '"><figcaption><b>' + p.h + "</b><p>" + p.t + '</p><small>照片：<a href="' + p.url + '">' + esc(p.by) + "</a>，" + p.lic + "，經縮圖</small></figcaption></figure>"; }).join("") + "</div></div></section>" : "");
+      (FW_PHOTOS.length ? '<section class="photos"><div class="wrap"><h2>真實設備長這樣</h2><div class="ph">' + FW_PHOTOS.map(function (p) { return '<figure><img loading="lazy" alt="' + esc(p.h) + '" src="assets/photos/' + p.f + '"><figcaption><b>' + p.h + "</b><p>" + p.t + '</p><small>照片：<a target="_blank" rel="noopener" href="' + p.url + '">' + esc(p.by) + "</a>，" + p.lic + "，經縮圖</small></figcaption></figure>"; }).join("") + "</div></div></section>" : "");
     G3.mount($("#hv"), "gate"); G3.cue("hero"); var cur = G3.current(); if (cur) cur.controls.enableZoom = false;
     $("#free").onchange = function () { S.free = this.checked; FW.save(); var y = scrollY; home(); scrollTo(0, y); };
     $$(".jack").forEach(function (a) { a.onclick = function (e) { if (a.getAttribute("aria-disabled")) e.preventDefault(); }; });
@@ -105,9 +155,14 @@
     $("#cf").onsubmit = function (e) {
       e.preventDefault(); S.me = { name: $("#cn").value.trim(), co: $("#cc").value.trim(), dept: $("#cd").value.trim(), job: $("#cj").value.trim() }; if (!S.me.name || !S.me.co) return; FW.save(); $("#co").innerHTML = "<p>證明書產生中…</p>";
       Cert.draw(Object.assign({ score: r.score, date: r.date, no: r.no }, S.me)).then(function (u) {
-        $("#co").innerHTML = '<figure class="cert"><img alt="通過證明書：' + esc(S.me.name) + '" src="' + u + '"></figure><div class="row"><button class="btn red" id="ds">下載證明書（PNG）</button>' + (framed ? "" : '<button class="btn ghost" id="pr">列印或另存 PDF</button>') + '</div><p class="note" id="dn"></p>';
-        $("#ds").onclick = function () { save("防火牆課程通過證明書_" + S.me.name + ".png", u).then(function (k) { $("#dn").textContent = k ? "" : "這個環境不能直接下載，請在證明書圖片上按右鍵（手機長按）另存圖片。"; }); };
-        if ($("#pr")) $("#pr").onclick = function () { document.body.classList.add("pc"); print(); document.body.classList.remove("pc"); }; $("#co").scrollIntoView({ behavior: "smooth", block: "start" });
+        $("#co").innerHTML = '<figure class="cert"><img alt="通過證明書：' + esc(S.me.name) + '" src="' + u + '"></figure><div class="row"><button class="btn red" id="ds">下載證明書（PNG）</button>' + (framed && !embed ? "" : '<button class="btn ghost" id="pr">' + (embed ? "開新分頁列印" : "列印或另存 PDF") + "</button>") + '</div><p class="note" id="dn"></p>';
+        $("#ds").onclick = function () { save("防火牆課程通過證明書_" + S.me.name + ".png", u).then(function (k) { $("#dn").textContent = k ? (embed ? "若沒有看到下載，請在證明書圖片上按右鍵（手機長按）另存圖片。" : "") : "這個環境不能直接下載，請在證明書圖片上按右鍵（手機長按）另存圖片。"; }); };
+        if ($("#pr")) $("#pr").onclick = function () {
+          if (embed) {
+            var w = window.open("", "_blank"); if (!w) { $("#dn").textContent = "新分頁被瀏覽器擋下了。請允許彈出視窗，或在證明書圖片上按右鍵另存圖片後列印。"; return; }
+            w.document.write('<!DOCTYPE html><html lang="zh-Hant-TW"><meta charset="utf-8"><title>通過證明書</title><style>@page{size:A4 landscape;margin:0}body{margin:0;text-align:center;font-family:sans-serif}img{width:100%;max-height:100vh;object-fit:contain}button{margin:14px;padding:10px 22px;font-size:17px}@media print{button{display:none}}</style><button onclick="print()">列印或另存 PDF</button><br><img alt="通過證明書" src="' + u + '"></html>'); w.document.close(); return;
+          }
+          document.body.classList.add("pc"); print(); document.body.classList.remove("pc"); }; FW.into($("#co"), true);
       });
     };
   }
@@ -117,7 +172,7 @@
     if ((m = /^(ch|game)([1-8])$/.exec(h))) { var n = +m[2]; if (!unlocked(n)) { location.hash = "home"; return; } M.className = m[1]; m[1] === "ch" ? Lesson.open(n, M) : Games.open(n, M); }
     else if ((m = /^drill([1-6])$/.exec(h))) { M.className = "game"; Drills.open(+m[1], M); }
     else if (h === "drill") { M.className = h; Drills.list(M); }
-    else { M.className = h; ({ policy: policy, controls: controls, exam: exam }[h] || home)(); }
+    else { M.className = h; ({ policy: policy, controls: controls, findings: findings, exam: exam }[h] || home)(); }
     $$(".top nav a").forEach(function (a) { a.toggleAttribute("aria-current", a.hash === "#" + h || a.hash === "#drill" && /^drill/.test(h)); });
   }
   addEventListener("hashchange", route); route();
