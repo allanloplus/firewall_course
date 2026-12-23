@@ -19,7 +19,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disa
 .top nav{display:flex;overflow-x:auto;scrollbar-width:none}.top nav a{flex:none;padding:9px 12px;color:var(--ink);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}.top nav a[aria-current]{border-color:var(--red);font-weight:700}
 footer{background:var(--rack);color:#d5dbe1;padding:28px clamp(16px,3vw,32px);font-size:14px}footer p{max-width:1180px;margin:0 auto 6px}footer a{color:#fff}
 /* 3D */
-.v3{position:relative;overflow:hidden;background:#dfe5e9;touch-action:pan-y}.v3 canvas{display:block;width:100%!important;height:100%!important}.v3.tall{height:min(56vh,520px);min-height:320px}.v3.off{visibility:hidden}
+.v3{position:relative;overflow:hidden;background:#dfe5e9;touch-action:pan-y}.v3 canvas{touch-action:pan-y!important;display:block;width:100%!important;height:100%!important}.v3.tall{height:min(56vh,520px);min-height:320px}.v3.off{visibility:hidden}
 .spots{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .spot{position:absolute;left:0;top:0;margin:-36px 0 0 -10px;pointer-events:auto;border:0;background:#14171c;color:#fff;border-radius:5px;padding:5px 11px;font-size:14px;font-weight:700;line-height:1.4;white-space:nowrap}
 .spot i{position:absolute;left:5px;bottom:-9px;border:5px solid transparent;border-top-color:#14171c}.spot:hover,.spot:focus-visible{background:var(--red);z-index:3}.spot:hover i,.spot:focus-visible i{border-top-color:var(--red)}.spot.hit{background:#14703a}.spot.hit i{border-top-color:#14703a}

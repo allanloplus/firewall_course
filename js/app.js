@@ -10,6 +10,8 @@
     document.documentElement.classList.add("embed");
     var nt = document.createElement("a"); nt.className = "nt"; nt.target = "_blank"; nt.rel = "noopener"; nt.textContent = "新分頁開啟"; nt.title = "用完整畫面上課。學習進度和嵌入頁分開儲存。";
     nt.href = location.href; nt.onclick = function () { nt.href = location.href; FW.stop(); }; $(".top").insertBefore(nt, $(".top nav"));
+    /* 嵌入時滾輪留給頁面捲動，按住 Ctrl 才縮放 3D */
+    addEventListener("wheel", function (e) { if (!e.ctrlKey && e.target.tagName === "CANVAS") e.stopPropagation(); }, { capture: true, passive: true });
   }
   function unlocked(n) { return S.free || n === 1 || (S.stars[n - 1] || 0) > 0; }
   function cleared() { return FW_LESSONS.filter(function (l) { return S.stars[l.id]; }).length; }
