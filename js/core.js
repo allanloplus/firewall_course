@@ -22,7 +22,17 @@
   /* ── 語音：預錄 mp3 → 瀏覽器內建語音 → 依字數計時 ── */
   var have = {}, au = new Audio(), tok = 0, timer = 0, preload = {};
   (window.FW_AUDIO || []).forEach(function (k) { have[k] = 1; });
-  function src(l) { var k = VoiceKey.key(l.w, l.t); return have[k] ? "audio/" + k + ".mp3" : null; }
+  /* Allan 的聲音：預設本人（audio/allan/），可切換回雲哲（audio/a-*.mp3）；還沒有本人聲音的句子一律用雲哲。網址加 ?v=yunjhe 或 ?v=allan 可直接指定 */
+  var own = {}, now = null, ask = (/[?&]v=(yunjhe|allan)\b/.exec(location.search) || [])[1];
+  (window.FW_ALLAN || []).forEach(function (k) { own[k] = 1; });
+  if (ask) S.yunjhe = ask === "yunjhe";
+  function src(l) { var k = VoiceKey.key(l.w, l.t); return have[k] ? "audio/" + (own[k] && !S.yunjhe ? "allan/" : "") + k + ".mp3" : null; }
+  function voiceButton() {
+    var b = document.createElement("button"); b.type = "button"; b.className = "vsw";
+    function paint() { b.textContent = "Allan：" + (S.yunjhe ? "雲哲" : "本人聲音") + " ⇄"; b.title = "切換 Allan 的聲音：改用" + (S.yunjhe ? "本人聲音" : "雲哲（系統語音）"); }
+    b.onclick = function () { S.yunjhe = !S.yunjhe; save(); paint(); if (now && now[0].w === "A" && !au.paused) say.apply(null, now); };
+    paint(); return b;
+  }
   function stop() { tok++; clearTimeout(timer); au.pause(); au.onended = au.onerror = null; if (window.speechSynthesis) speechSynthesis.cancel(); talking(null); }
   function talking(w) { $$(".talker").forEach(function (e) { e.classList.toggle("talk", !!w && e.dataset.w === w); }); }
   function wait(l, my, done) { timer = setTimeout(function () { if (my === tok) { talking(null); done && done(); } }, Math.max(1600, l.t.length * 190 / S.rate)); }
@@ -33,7 +43,7 @@
     u.onend = function () { if (my === tok) { talking(null); done && done(); } }; u.onerror = function () { if (my === tok) wait(l, my, done); }; ss.speak(u);
   }
   function say(l, done, next) {
-    stop(); var my = tok; talking(l.w);
+    stop(); var my = tok; now = [l, done, next]; talking(l.w);
     if (S.mute) { wait(l, my, done); return; }
     var f = src(l); if (!f) { tts(l, my, done); return; }
     au.src = f; au.playbackRate = au.defaultPlaybackRate = S.rate;
@@ -66,5 +76,5 @@
     if (start || r.top < top || r.height > innerHeight - top) d = r.top - top; else if (r.bottom > innerHeight - 8) d = r.bottom - innerHeight + 8;
     if (d) scrollBy({ top: d, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
-  window.FW = { into: into, S: S, save: save, $: $, $$: $$, esc: esc, shuffle: shuffle, pick: pick, WHO: WHO, say: say, stop: stop, audio: au, beep: beep, bubble: bubble, stars: starStr };
+  window.FW = { voiceButton: voiceButton, into: into, S: S, save: save, $: $, $$: $$, esc: esc, shuffle: shuffle, pick: pick, WHO: WHO, say: say, stop: stop, audio: au, beep: beep, bubble: bubble, stars: starStr };
 })();

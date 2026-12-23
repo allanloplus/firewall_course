@@ -13,6 +13,7 @@
     /* 嵌入時滾輪留給頁面捲動，按住 Ctrl 才縮放 3D */
     addEventListener("wheel", function (e) { if (!e.ctrlKey && e.target.tagName === "CANVAS") e.stopPropagation(); }, { capture: true, passive: true });
   }
+  $(".top").insertBefore(FW.voiceButton(), $(".top nav"));
   function unlocked(n) { return S.free || n === 1 || (S.stars[n - 1] || 0) > 0; }
   function cleared() { return FW_LESSONS.filter(function (l) { return S.stars[l.id]; }).length; }
   function toBlob(u) { var b = atob(u.split(",")[1]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new Blob([a], { type: "image/png" }); }

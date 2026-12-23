@@ -72,13 +72,13 @@ pip install edge-tts && python3 tools/gen_voice.py
 
 | 角色 | 語音 |
 |---|---|
-| Allan 講師 | 雲哲 `zh-TW-YunJheNeural`（與 ISO 27001 三小時課相同） |
+| Allan 講師 | 預設 Allan 本人聲音（`audio/allan/`）；頁首按鈕可切換成雲哲 `zh-TW-YunJheNeural` |
 | 阿拉蕾助教 | 曉雨 `zh-TW-HsiaoYuNeural`，調高音調（與 ISO 27001 三小時課相同） |
 | 大魔王稽核員 | 雲哲，低沉放慢 |
 | 阿花 | 曉臻 `zh-TW-HsiaoChenNeural` |
 | 阿發 | 雲哲，調高加快 |
 
-**日後換成 Allan 真人聲音**：`audio/lines.json` 是檔名與台詞的對照表。把錄音存成同檔名的 mp3，覆蓋 `audio/a-*.mp3` 即可，程式不用改。
+**Allan 本人聲音**：由 allan-voice-tools 產生，放在 `audio/allan/`，檔名與雲哲版 `audio/a-*.mp3` 相同（`audio/lines.json` 是檔名與台詞的對照表）。改過的台詞還沒有本人聲音時，自動用雲哲。網址加 `?v=yunjhe` 可直接用雲哲。
 
 目前的語音以 edge-tts 合成。若課程要商業販售，請先確認微軟授權，或改用 Azure Speech 正式服務重新合成同名語音。
 
