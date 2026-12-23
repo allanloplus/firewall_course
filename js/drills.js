@@ -22,7 +22,7 @@
     function step(k) {
       if (my !== run) return; i = k; var s = d.steps[k]; if (!s.id) qn++;
       if (!$("#dv")) $("#gbody").innerHTML = '<div class="dw"><div class="dl"><div class="v3" id="dv"></div><div class="dk"><b id="dk"></b><span>' + d.m.n + ' <b id="dn"></b> ' + d.m.u + '</span></div></div><div class="dev"><div class="et" role="tablist" id="et"></div><div class="ep" id="ep"></div></div></div><div class="case" id="dc"></div><div class="rev"><h3>你的決定紀錄</h3><ol class="tl" id="tl"><li>還沒有任何決定。</li></ol></div>';
-      if (scene !== s.s[0]) { scene = s.s[0]; G3.mount($("#dv"), scene); } G3.cue(s.s[1]);
+      if (scene !== s.s[0]) { scene = s.s[0]; G3.mount($("#dv"), scene); var c3 = G3.current(); if (c3) c3.controls.enableZoom = false; } G3.cue(s.s[1]);
       $("#dk").textContent = s.k; $("#dn").textContent = val; FW.bubble($("#gsay"), s.l);
       $("#et").innerHTML = s.ev.map(function (e, j) { return '<button role="tab" data-j="' + j + '">' + e[0] + "</button>"; }).join("");
       function tab(j) { $$("#et button").forEach(function (b, x) { b.setAttribute("aria-selected", x === j); }); $("#ep").innerHTML = s.ev[j][1]; }
