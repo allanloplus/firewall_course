@@ -23,7 +23,7 @@
     S.best[id] = Math.max(S.best[id] || 0, score); S.stars[id] = Math.max(S.stars[id] || 0, st); if (st) S.lesson[id] = 1; FW.save();
     FW.beep(st ? "win" : "no"); say(line || (st === 3 ? FW_GAMES.fb.perfect : st ? FW_GAMES.fb.clear : FW_GAMES.fb.fail));
     $("#gbody").innerHTML = '<div class="result ' + (st ? "win" : "") + '">' + FW.stars(st) + "<h2>" + score + " 分</h2><p>" + (st ? (id < 8 ? "第 " + id + " 關過關，下一關已解鎖。" : "八關全破！可以參加課後測驗了。") : "60 分以上過關，再試一次吧。") + '</p><div class="row">' + (st ? '<a class="btn red" href="#' + (id < 8 ? "ch" + (id + 1) : "exam") + '">' + (id < 8 ? "前往第 " + (id + 1) + " 關" : "參加課後測驗") + "</a>" : "") + '<button class="btn ' + (st ? "ghost" : "red") + '" id="re">再玩一次</button><a class="btn ghost" href="#home">課程地圖</a></div></div>' + (extra || "");
-    $("#re").onclick = function () { open(id, root); }; $("#gbody").scrollIntoView({ block: "nearest" });
+    $("#re").onclick = function () { open(id, root); }; FW.into($("#gbody"));
   }
   function why(good, t, next, label) {
     var d = document.createElement("div"); d.className = "why " + (good ? "good" : "wrong"); d.innerHTML = "<b>" + (good ? "正確" : "不對") + "</b><p>" + esc(t) + '</p><button class="btn red">' + (label || "下一題") + "</button>";
@@ -208,7 +208,7 @@
     function res(lv, best, w, text) {
       var q = G.qs[i]; find.push({ c: q.c, lv: lv, t: text, tip: q.tip.t, best: best }); hp = Math.max(0, hp - (best ? step : lv === 1 ? step * 0.6 : lv === 2 ? step * 0.2 : 0));
       $(".hp i").style.width = hp + "%"; $(".hp em").textContent = Math.round(hp); $(".dv").classList.add(best ? "hurt" : "mad"); FW.beep(best ? "ok" : "no");
-      var d = document.createElement("div"); d.className = "why " + (best ? "good" : "wrong"); d.innerHTML = "<b>判定：" + LV[lv] + "</b><p>" + (w ? w + "<br>" : "") + "稽核敘述：" + text + '</p><p class="tip">Allan 提醒：' + q.tip.t + '</p><button class="btn red">' + (i === G.qs.length - 1 ? "結束會議" : "下一題") + "</button>"; $(".case").appendChild(d); d.scrollIntoView({ block: "nearest", behavior: G3.reduce ? "auto" : "smooth" });
+      var d = document.createElement("div"); d.className = "why " + (best ? "good" : "wrong"); d.innerHTML = "<b>判定：" + LV[lv] + "</b><p>" + (w ? w + "<br>" : "") + "稽核敘述：" + text + '</p><p class="tip">Allan 提醒：' + q.tip.t + '</p><button class="btn red">' + (i === G.qs.length - 1 ? "結束會議" : "下一題") + "</button>"; $(".case").appendChild(d); FW.into(d);
       var cur = i; d.querySelector(".btn").onclick = next; say(G.say[lv], function () { if (i === cur && $(".case .why")) say(q.tip); });
     }
     function next() { i++; if (i < G.qs.length) return draw(); var cnt = [0, 0, 0, 0]; find.forEach(function (f) { cnt[f.lv]++; }); var sc = 100 - hp, maj = cnt[3];

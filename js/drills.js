@@ -51,8 +51,8 @@
       $("#tl").innerHTML = log.map(function (l) { return "<li><b>" + l.s.k + "</b>" + esc(l.mine) + "</li>"; }).join("");
       var nx = i + 1; if (go) d.steps.forEach(function (x, j) { if (x.id === go) nx = j; }); else while (d.steps[nx] && d.steps[nx].id) nx++;
       var w = document.createElement("div"); w.className = "why " + (best ? "good" : "wrong"); w.innerHTML = "<b>" + (best ? "好決定" : "還有更好的做法") + (delta ? "，" + d.m.n + "增加 " + delta + " " + d.m.u : "") + "</b><p>" + text + '</p><button class="btn red">' + (nx >= d.steps.length ? "看復盤報告" : go ? "看看發生什麼事" : s.back || "繼續") + "</button>";
-      $("#dc").appendChild(w); $(".btn", w).onclick = function () { nx < d.steps.length ? (step(nx), $("#gsay").scrollIntoView({ block: "nearest" })) : end(); };
-      w.scrollIntoView({ block: "nearest", behavior: G3.reduce ? "auto" : "smooth" });
+      $("#dc").appendChild(w); $(".btn", w).onclick = function () { nx < d.steps.length ? (step(nx), FW.into($("#gsay"))) : end(); };
+      FW.into(w);
     }
     function end() {
       G3.unmount(); var sc = Math.max(0, Math.round(score / total * 10 - det * 5)), st = sc >= 90 ? 3 : sc >= 75 ? 2 : sc >= 60 ? 1 : 0; S.drill[n] = Math.max(S.drill[n] || 0, sc); FW.save(); FW.beep(st ? "win" : "no"); FW.bubble($("#gsay"), d.end);
